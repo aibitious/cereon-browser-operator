@@ -24,9 +24,11 @@ import { WebSocketServer } from "ws";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { loadSecurityConfig, tokenMatches } from "./security.mjs";
 
 const WS_PORT = Number(process.env.OPERATOR_WS_PORT ?? 8787);
-const TOKEN = process.env.OPERATOR_TOKEN ?? "dev-token";
+const SECURITY = loadSecurityConfig();
+const TOKEN = SECURITY.token;
 const COMMAND_TIMEOUT_MS = Number(process.env.OPERATOR_TIMEOUT_MS ?? 30_000);
 
 const log = (...a) => console.error("[browser-operator-mcp]", ...a);
@@ -96,7 +98,7 @@ function pairPageHtml() {
 
 const httpServer = http.createServer((req, res) => {
   const path = (req.url ?? "").split("?")[0];
-  if (req.method === "GET" && path === "/pair") {
+  if (SECURITY.pairingEnabled && req.method === "GET" && path === "/pair") {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end(pairPageHtml());
     return;
@@ -106,7 +108,7 @@ const httpServer = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer });
-httpServer.listen(WS_PORT, () =>
+httpServer.listen(WS_PORT, SECURITY.host, () =>
   log(
     `waiting for the extension on ws://localhost:${WS_PORT} — one-click pair: http://localhost:${WS_PORT}/pair`,
   ),
@@ -121,7 +123,7 @@ wss.on("connection", (ws) => {
       return;
     }
     if (!authed) {
-      if (frame.type === "auth" && frame.token === TOKEN) {
+      if (frame.type === "auth" && tokenMatches(frame.token, TOKEN)) {
         authed = true;
         extension = ws;
         ws.send(JSON.stringify({ type: "auth_ok" }));
@@ -336,7 +338,9 @@ const TOOLS = [
 // ─── MCP server (stdio) ──────────────────────────────────────────────────────
 const mcp = new McpServer({ name: "browser-operator", version: "0.1.0" });
 
-for (const [name, description, shape] of TOOLS) {
+const enabledTools = TOOLS.filter(([name]) => SECURITY.allowedTools.has(name));
+
+for (const [name, description, shape] of enabledTools) {
   mcp.tool(name, description, shape, async (args) => {
     try {
       const result = await runCommand(name, args);
@@ -348,7 +352,7 @@ for (const [name, description, shape] of TOOLS) {
 }
 
 await mcp.connect(new StdioServerTransport());
-log(`MCP server ready (${TOOLS.length} tools). Token "${TOKEN}".`);
+log(`MCP server ready (${enabledTools.length} tools, ${SECURITY.profile} profile, loopback only).`);
 
 process.on("SIGINT", () => process.exit(0));
 process.on("SIGTERM", () => process.exit(0));

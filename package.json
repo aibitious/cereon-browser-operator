@@ -33,11 +33,6 @@
     "node": ">=22"
   },
   "packageManager": "pnpm@10.28.2",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "scripts": {
     "build": "node esbuild.config.mjs",
     "build:zip": "node scripts/build-zip.mjs",

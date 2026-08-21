@@ -4,3 +4,7 @@
 packages:
   - "mcp-server"
   - "examples"
+allowBuilds:
+  # The lockfile pins esbuild; this is the only dependency allowed to run its
+  # platform-binary installation script.
+  esbuild: true

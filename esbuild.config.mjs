@@ -23,6 +23,10 @@ const watch = process.argv.includes("--watch");
 
 /** @type {import("esbuild").BuildOptions} */
 const baseOptions = {
+  // Keep entry points relative to one explicit working directory. This avoids
+  // esbuild path-resolution failures on Windows while remaining identical on
+  // Linux and macOS.
+  absWorkingDir: root,
   bundle: true,
   format: "iife",
   target: "es2022",
@@ -32,10 +36,10 @@ const baseOptions = {
   legalComments: "none",
   logLevel: "info",
   entryPoints: {
-    background: resolve(root, "src/background/index.ts"),
-    content: resolve(root, "src/content/index.ts"),
-    popup: resolve(root, "src/popup/popup.ts"),
-    options: resolve(root, "src/options/options.ts"),
+    background: "./src/background/index.ts",
+    content: "./src/content/index.ts",
+    popup: "./src/popup/popup.ts",
+    options: "./src/options/options.ts",
   },
   outdir,
 };

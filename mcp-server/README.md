@@ -59,11 +59,14 @@ it."_ It calls `tabs_context_mcp` → `navigate` → `computer` under the hood.
 
 ## Configuration
 
-| Env var               | Default     | Purpose                                                     |
-| --------------------- | ----------- | ----------------------------------------------------------- |
-| `OPERATOR_TOKEN`      | `dev-token` | Shared token the extension must present. Use a real secret. |
-| `OPERATOR_WS_PORT`    | `8787`      | Local WebSocket port the extension connects to.             |
-| `OPERATOR_TIMEOUT_MS` | `30000`     | Per-command timeout.                                        |
+| Env var                    | Default     | Purpose                                                                    |
+| -------------------------- | ----------- | -------------------------------------------------------------------------- |
+| `OPERATOR_TOKEN`           | required    | Explicit 32-512 character shared secret. There is no development fallback. |
+| `OPERATOR_WS_PORT`         | `8787`      | Local WebSocket port the extension connects to.                            |
+| `OPERATOR_WS_HOST`         | `127.0.0.1` | Loopback listener; non-loopback values are rejected.                       |
+| `OPERATOR_TOOL_PROFILE`    | `observe`   | `observe`, `interact`, or `full`; JavaScript requires `full`.              |
+| `OPERATOR_PAIRING_ENABLED` | `false`     | Set `true` only while explicitly pairing the local extension.              |
+| `OPERATOR_TIMEOUT_MS`      | `30000`     | Per-command timeout.                                                       |
 
 ## How it maps to the protocol
 
